@@ -1,0 +1,47 @@
+name: Deploy Streamlit Azure
+
+
+on:
+push:
+branches:
+- main
+
+
+jobs:
+build:
+runs-on: ubuntu-latest
+
+
+steps:
+- uses: actions/checkout@v3
+
+
+- name: Login no Azure
+uses: azure/login@v1
+with:
+creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+
+- name: Login no ACR
+uses: azure/acr-login@v1
+with:
+login-server: ${{ secrets.ACR_LOGIN_SERVER }}
+username: ${{ secrets.ACR_USERNAME }}
+password: ${{ secrets.ACR_PASSWORD }}
+
+
+- name: Build da imagem
+run: |
+docker build -t ${{ secrets.ACR_LOGIN_SERVER }}/streamlit-app:latest .
+
+
+- name: Push da imagem
+run: |
+docker push ${{ secrets.ACR_LOGIN_SERVER }}/streamlit-app:latest
+
+
+- name: Deploy no Web App
+uses: azure/webapps-deploy@v2
+with:
+app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+images: ${{ secrets.ACR_LOGIN_SERVER }}/streamlit-app:latest
